@@ -2,7 +2,7 @@
 # 每个账号 = 一个独立容器，拥有独立的 cookie 数据卷、宿主机端口和代理出口。
 # 用法：
 #   1. cp .env.example .env，填好每个账号的代理（PROXY_A/B/C）。
-#   2. docker compose -f docker-compose.multi.yml up -d
+#   2. docker compose -f docker-compose.multi.yml up -d --build   # 首次/改代码后加 --build
 #   3. 各账号分别调 get_login_qrcode 扫码登录。
 # 新增账号：复制 service 块，改名字/端口/data 目录/代理变量即可。
 #
@@ -17,8 +17,12 @@
 
 services:
   xhs-accountA:
-    image: xpzouying/xiaohongshu-mcp
-    # 国内推荐：crpi-hocnvtkomt7w9v8t.cn-beijing.personal.cr.aliyuncs.com/xpzouying/xiaohongshu-mcp
+    # 用本地源码构建（含自定义改动）。ARM 机器用 Dockerfile.arm64。
+    # 只在第一个服务声明 build，其余服务复用 xhs-mcp:local，避免重复构建。
+    build:
+      context: ..
+      dockerfile: Dockerfile.arm64
+    image: xhs-mcp:local
     container_name: xhs-accountA
     restart: unless-stopped
     init: true
@@ -34,7 +38,7 @@ services:
       - "18060:18060"   # 宿主机 18060 -> 账号 A
 
   xhs-accountB:
-    image: xpzouying/xiaohongshu-mcp
+    image: xhs-mcp:local   # 复用 accountA 构建出的本地镜像
     container_name: xhs-accountB
     restart: unless-stopped
     init: true
@@ -50,7 +54,7 @@ services:
       - "18061:18060"   # 宿主机 18061 -> 账号 B
 
   xhs-accountC:
-    image: xpzouying/xiaohongshu-mcp
+    image: xhs-mcp:local   # 复用 accountA 构建出的本地镜像
     container_name: xhs-accountC
     restart: unless-stopped
     init: true

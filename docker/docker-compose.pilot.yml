@@ -3,8 +3,8 @@
 #
 # 用法：
 #   cd docker
-#   docker compose -f docker-compose.pilot.yml up -d
-#   # 然后分别给两个账号扫码登录（见下方说明）
+#   docker compose -f docker-compose.pilot.yml up -d --build   # 首次/改代码后加 --build
+#   # 然后分别给两个账号注入 cookie 完成登录（POST /api/v1/login/cookies）
 #
 # 隔离要点：
 #   1. data 目录每个账号独立（cookie 落这里），千万别共用。
@@ -13,8 +13,12 @@
 
 services:
   xhs-acc1:
-    image: xpzouying/xiaohongshu-mcp
-    # 国内拉取慢可换：crpi-hocnvtkomt7w9v8t.cn-beijing.personal.cr.aliyuncs.com/xpzouying/xiaohongshu-mcp
+    # 用本地源码构建（含自定义改动）。ARM 机器用 Dockerfile.arm64。
+    # 只在第一个服务声明 build，构建出 xhs-mcp:local 后其余服务复用，避免重复构建。
+    build:
+      context: ..
+      dockerfile: Dockerfile.arm64
+    image: xhs-mcp:local
     container_name: xhs-acc1
     restart: unless-stopped
     init: true
@@ -34,7 +38,7 @@ services:
           cpus: "1.0"
 
   xhs-acc2:
-    image: xpzouying/xiaohongshu-mcp
+    image: xhs-mcp:local   # 复用 acc1 构建出的本地镜像
     container_name: xhs-acc2
     restart: unless-stopped
     init: true
