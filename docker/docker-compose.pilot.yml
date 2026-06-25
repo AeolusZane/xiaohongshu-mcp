@@ -1,0 +1,54 @@
+# 灰度试跑：先起 2 个账号容器，验证整条链路。
+# 全走家里 IP（不配代理）。跑通后复制 service 块即可扩到 10 个。
+#
+# 用法：
+#   cd docker
+#   docker compose -f docker-compose.pilot.yml up -d
+#   # 然后分别给两个账号扫码登录（见下方说明）
+#
+# 隔离要点：
+#   1. data 目录每个账号独立（cookie 落这里），千万别共用。
+#   2. ports 左边宿主机端口各不相同，右边容器端口都是 18060。
+#   3. container_name 不能重复。
+
+services:
+  xhs-acc1:
+    image: xpzouying/xiaohongshu-mcp
+    # 国内拉取慢可换：crpi-hocnvtkomt7w9v8t.cn-beijing.personal.cr.aliyuncs.com/xpzouying/xiaohongshu-mcp
+    container_name: xhs-acc1
+    restart: unless-stopped
+    init: true
+    tty: true
+    volumes:
+      - ./acc1/data:/app/data
+      - ./acc1/images:/app/images
+    environment:
+      - ROD_BROWSER_BIN=/usr/bin/google-chrome
+      - COOKIES_PATH=/app/data/cookies.json
+    ports:
+      - "18060:18060"   # 宿主机 18060 -> 账号1
+    deploy:
+      resources:
+        limits:
+          memory: 1.5g
+          cpus: "1.0"
+
+  xhs-acc2:
+    image: xpzouying/xiaohongshu-mcp
+    container_name: xhs-acc2
+    restart: unless-stopped
+    init: true
+    tty: true
+    volumes:
+      - ./acc2/data:/app/data
+      - ./acc2/images:/app/images
+    environment:
+      - ROD_BROWSER_BIN=/usr/bin/google-chrome
+      - COOKIES_PATH=/app/data/cookies.json
+    ports:
+      - "18061:18060"   # 宿主机 18061 -> 账号2
+    deploy:
+      resources:
+        limits:
+          memory: 1.5g
+          cpus: "1.0"

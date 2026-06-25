@@ -1,0 +1,66 @@
+# 多账号部署模板
+# 每个账号 = 一个独立容器，拥有独立的 cookie 数据卷、宿主机端口和代理出口。
+# 用法：
+#   1. cp .env.example .env，填好每个账号的代理（PROXY_A/B/C）。
+#   2. docker compose -f docker-compose.multi.yml up -d
+#   3. 各账号分别调 get_login_qrcode 扫码登录。
+# 新增账号：复制 service 块，改名字/端口/data 目录/代理变量即可。
+#
+# 关键隔离点：
+#   1. volumes 的 data 目录必须每个账号独立（cookie 落在这里）。
+#   2. ports 左边的宿主机端口必须各不相同，右边容器端口都是 18060。
+#   3. container_name 不能重复。
+#   4. 每个账号独立 XHS_PROXY 出口 IP，降低风控风险（在 .env 里配）。
+#
+# 代理格式（XHS_PROXY 支持账号密码认证）：
+#   http://user:pass@host:port  /  https://...  /  socks5://user:pass@host:port
+
+services:
+  xhs-accountA:
+    image: xpzouying/xiaohongshu-mcp
+    # 国内推荐：crpi-hocnvtkomt7w9v8t.cn-beijing.personal.cr.aliyuncs.com/xpzouying/xiaohongshu-mcp
+    container_name: xhs-accountA
+    restart: unless-stopped
+    init: true
+    tty: true
+    volumes:
+      - ./accountA/data:/app/data
+      - ./accountA/images:/app/images
+    environment:
+      - ROD_BROWSER_BIN=/usr/bin/google-chrome
+      - COOKIES_PATH=/app/data/cookies.json
+      - XHS_PROXY=${PROXY_A}
+    ports:
+      - "18060:18060"   # 宿主机 18060 -> 账号 A
+
+  xhs-accountB:
+    image: xpzouying/xiaohongshu-mcp
+    container_name: xhs-accountB
+    restart: unless-stopped
+    init: true
+    tty: true
+    volumes:
+      - ./accountB/data:/app/data
+      - ./accountB/images:/app/images
+    environment:
+      - ROD_BROWSER_BIN=/usr/bin/google-chrome
+      - COOKIES_PATH=/app/data/cookies.json
+      - XHS_PROXY=${PROXY_B}
+    ports:
+      - "18061:18060"   # 宿主机 18061 -> 账号 B
+
+  xhs-accountC:
+    image: xpzouying/xiaohongshu-mcp
+    container_name: xhs-accountC
+    restart: unless-stopped
+    init: true
+    tty: true
+    volumes:
+      - ./accountC/data:/app/data
+      - ./accountC/images:/app/images
+    environment:
+      - ROD_BROWSER_BIN=/usr/bin/google-chrome
+      - COOKIES_PATH=/app/data/cookies.json
+      - XHS_PROXY=${PROXY_C}
+    ports:
+      - "18062:18060"   # 宿主机 18062 -> 账号 C
