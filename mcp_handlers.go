@@ -5,8 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"strconv"
-	"strings"
-	"time"
 
 	"github.com/sirupsen/logrus"
 	"github.com/xpzouying/xiaohongshu-mcp/cookies"
@@ -47,7 +45,7 @@ func (s *AppServer) handleCheckLoginStatus(ctx context.Context) *MCPToolResult {
 	if status.IsLoggedIn {
 		resultText = fmt.Sprintf("✅ 已登录\n用户名: %s\n\n你可以使用其他功能了。", status.Username)
 	} else {
-		resultText = fmt.Sprintf("❌ 未登录\n\n请使用 get_login_qrcode 工具获取二维码进行登录。")
+		resultText = fmt.Sprintf("❌ 未登录\n\n请通过 POST /api/v1/login/cookies 接口注入 cookie 完成登录。")
 	}
 
 	return &MCPToolResult{
@@ -56,46 +54,6 @@ func (s *AppServer) handleCheckLoginStatus(ctx context.Context) *MCPToolResult {
 			Text: resultText,
 		}},
 	}
-}
-
-// handleGetLoginQrcode 处理获取登录二维码请求。
-// 返回二维码图片的 Base64 编码和超时时间，供前端展示扫码登录。
-func (s *AppServer) handleGetLoginQrcode(ctx context.Context) *MCPToolResult {
-	logrus.Info("MCP: 获取登录扫码图片")
-
-	result, err := s.xiaohongshuService.GetLoginQrcode(ctx)
-	if err != nil {
-		return &MCPToolResult{
-			Content: []MCPContent{{Type: "text", Text: "获取登录扫码图片失败: " + err.Error()}},
-			IsError: true,
-		}
-	}
-
-	if result.IsLoggedIn {
-		return &MCPToolResult{
-			Content: []MCPContent{{Type: "text", Text: "你当前已处于登录状态"}},
-		}
-	}
-
-	now := time.Now()
-	deadline := func() string {
-		d, err := time.ParseDuration(result.Timeout)
-		if err != nil {
-			return now.Format("2006-01-02 15:04:05")
-		}
-		return now.Add(d).Format("2006-01-02 15:04:05")
-	}()
-
-	// 已登录：文本 + 图片
-	contents := []MCPContent{
-		{Type: "text", Text: "请用小红书 App 在 " + deadline + " 前扫码登录 👇"},
-		{
-			Type:     "image",
-			MimeType: "image/png",
-			Data:     strings.TrimPrefix(result.Img, "data:image/png;base64,"),
-		},
-	}
-	return &MCPToolResult{Content: contents}
 }
 
 // handleDeleteCookies 处理删除 cookies 请求，用于登录重置

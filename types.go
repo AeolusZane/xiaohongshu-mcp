@@ -1,6 +1,10 @@
 package main
 
-import "github.com/xpzouying/xiaohongshu-mcp/xiaohongshu"
+import (
+	"encoding/json"
+
+	"github.com/xpzouying/xiaohongshu-mcp/xiaohongshu"
+)
 
 // HTTP API 响应类型
 
@@ -57,6 +61,11 @@ type FeedDetailRequest struct {
 type SearchFeedsRequest struct {
 	Keyword string                   `json:"keyword" binding:"required"`
 	Filters xiaohongshu.FilterOption `json:"filters,omitempty"`
+}
+
+// SetCookiesRequest 注入 cookies 请求。cookies 为浏览器 cookie 的 JSON 数组。
+type SetCookiesRequest struct {
+	Cookies json.RawMessage `json:"cookies" binding:"required"`
 }
 
 // FeedDetailResponse Feed详情响应

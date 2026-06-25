@@ -36,7 +36,7 @@
 |------|------|------|
 | GET | `/health` | 健康检查 |
 | GET | `/api/v1/login/status` | 检查登录状态 |
-| GET | `/api/v1/login/qrcode` | 获取登录二维码 |
+| POST | `/api/v1/login/cookies` | 注入 Cookies（外部传入完成登录） |
 | DELETE | `/api/v1/login/cookies` | 删除 Cookies（重置登录） |
 | POST | `/api/v1/publish` | 发布图文内容 |
 | POST | `/api/v1/publish_video` | 发布视频内容 |
@@ -100,32 +100,53 @@ GET /api/v1/login/status
 }
 ```
 
-#### 2.2 获取登录二维码
+#### 2.2 注入 Cookies（外部传入完成登录）
 
-获取登录二维码，用于用户扫码登录。
+由外部把已登录的小红书 cookies 传入并写入本地，完成登录。
+真实小红书扫码登录可能需要验证码等交互，因此登录改由外部注入 cookie 完成（不再提供二维码接口）。
 
 **请求**
 ```
-GET /api/v1/login/qrcode
+POST /api/v1/login/cookies
+Content-Type: application/json
 ```
+
+**请求体**
+```json
+{
+  "cookies": [
+    {
+      "name": "web_session",
+      "value": "xxxxxxxx",
+      "domain": ".xiaohongshu.com",
+      "path": "/",
+      "expires": 1767225600,
+      "httpOnly": true,
+      "secure": true
+    }
+  ]
+}
+```
+
+**请求参数说明:**
+- `cookies` (array, required): 浏览器 cookie 的 JSON 数组，格式与本服务导出的 cookie 文件一致
+  （即 go-rod / CDP 的 cookie 结构）。可由一台有图形界面的机器登录后导出，再推送到服务端。
 
 **响应**
 ```json
 {
   "success": true,
   "data": {
-    "timeout": "300",
-    "is_logged_in": false,
-    "img": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA..."
+    "cookie_path": "/app/data/cookies.json",
+    "message": "Cookies 已写入，可调用 /api/v1/login/status 验证登录状态。"
   },
-  "message": "获取登录二维码成功"
+  "message": "设置 cookies 成功"
 }
 ```
 
-**响应字段说明:**
-- `timeout`: 二维码过期时间（秒）
-- `is_logged_in`: 当前是否已登录
-- `img`: Base64 编码的二维码图片
+**说明:**
+- 写入成功不代表 cookie 有效，建议随后调用 `GET /api/v1/login/status` 验证是否真正登录。
+- cookie 写入路径由环境变量 `COOKIES_PATH` 决定（容器内通常为 `/app/data/cookies.json`）。
 
 #### 2.3 删除 Cookies（重置登录状态）
 
@@ -813,6 +834,7 @@ Content-Type: application/json
 | `INVALID_REQUEST` | 400 | 请求参数错误或格式不正确 |
 | `MISSING_KEYWORD` | 400 | 搜索时缺少关键词参数 |
 | `STATUS_CHECK_FAILED` | 500 | 检查登录状态失败 |
+| `SET_COOKIES_FAILED` | 400 | 注入 Cookies 失败（格式错误或为空） |
 | `DELETE_COOKIES_FAILED` | 500 | 删除 Cookies 失败 |
 | `PUBLISH_FAILED` | 500 | 发布图文内容失败 |
 | `PUBLISH_VIDEO_FAILED` | 500 | 发布视频内容失败 |
@@ -849,26 +871,27 @@ Content-Type: application/json
 - **协议类型**: 支持 JSON 响应格式的 Streamable HTTP
 - **用途**: 可以通过MCP客户端调用相同的功能
 
-### MCP 工具列表（共 13 个）
+### MCP 工具列表（共 12 个）
 
 相较 HTTP API，MCP 额外提供 **点赞**、**收藏** 两个工具。
+注：登录由外部注入 cookie 完成（HTTP `POST /api/v1/login/cookies`），MCP 不提供登录工具。
 
 | # | 工具名 | 说明 | 类型 |
 |---|--------|------|------|
 | 1 | `check_login_status` | 检查登录状态 | 只读 |
-| 2 | `get_login_qrcode` | 获取登录二维码 | 只读 |
-| 3 | `delete_cookies` | 删除 cookies，重置登录 | 破坏性 |
-| 4 | `publish_content` | 发布图文内容 | 破坏性 |
-| 5 | `list_feeds` | 获取首页 Feeds 列表 | 只读 |
-| 6 | `search_feeds` | 搜索内容（需登录） | 只读 |
-| 7 | `get_feed_detail` | 获取笔记详情（含评论） | 只读 |
-| 8 | `user_profile` | 获取指定用户主页 | 只读 |
-| 9 | `post_comment_to_feed` | 发表评论 | 破坏性 |
-| 10 | `reply_comment_in_feed` | 回复指定评论 | 破坏性 |
-| 11 | `publish_with_video` | 发布视频（仅本地文件） | 破坏性 |
-| 12 | `like_feed` | 点赞 / 取消点赞（参数 `unlike`） | 破坏性 |
-| 13 | `favorite_feed` | 收藏 / 取消收藏（参数 `unfavorite`） | 破坏性 |
+| 2 | `delete_cookies` | 删除 cookies，重置登录 | 破坏性 |
+| 3 | `publish_content` | 发布图文内容 | 破坏性 |
+| 4 | `list_feeds` | 获取首页 Feeds 列表 | 只读 |
+| 5 | `search_feeds` | 搜索内容（需登录） | 只读 |
+| 6 | `get_feed_detail` | 获取笔记详情（含评论） | 只读 |
+| 7 | `user_profile` | 获取指定用户主页 | 只读 |
+| 8 | `post_comment_to_feed` | 发表评论 | 破坏性 |
+| 9 | `reply_comment_in_feed` | 回复指定评论 | 破坏性 |
+| 10 | `publish_with_video` | 发布视频（仅本地文件） | 破坏性 |
+| 11 | `like_feed` | 点赞 / 取消点赞（参数 `unlike`） | 破坏性 |
+| 12 | `favorite_feed` | 收藏 / 取消收藏（参数 `unfavorite`） | 破坏性 |
 
 > 注：`like_feed` 和 `favorite_feed` 仅在 MCP 工具中提供，HTTP REST API 暂未暴露这两个接口。
+> 注：注入 cookie 登录（`POST /api/v1/login/cookies`）仅 HTTP 提供，MCP 无对应工具。
 
 更多MCP协议相关信息请参考 [Model Context Protocol 官方文档](https://modelcontextprotocol.io/)。

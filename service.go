@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/go-rod/rod"
+	"github.com/go-rod/rod/lib/proto"
 	"github.com/sirupsen/logrus"
 	"github.com/xpzouying/headless_browser"
 	"github.com/xpzouying/xiaohongshu-mcp/browser"
@@ -42,13 +43,6 @@ type PublishRequest struct {
 type LoginStatusResponse struct {
 	IsLoggedIn bool   `json:"is_logged_in"`
 	Username   string `json:"username,omitempty"`
-}
-
-// LoginQrcodeResponse 登录扫码二维码
-type LoginQrcodeResponse struct {
-	Timeout    string `json:"timeout"`
-	IsLoggedIn bool   `json:"is_logged_in"`
-	Img        string `json:"img,omitempty"`
 }
 
 // PublishResponse 发布响应
@@ -123,52 +117,25 @@ func (s *XiaohongshuService) CheckLoginStatus(ctx context.Context) (*LoginStatus
 	return response, nil
 }
 
-// GetLoginQrcode 获取登录的扫码二维码
-func (s *XiaohongshuService) GetLoginQrcode(ctx context.Context) (*LoginQrcodeResponse, error) {
-	b := newBrowser()
-	page := b.NewPage()
-
-	deferFunc := func() {
-		_ = page.Close()
-		b.Close()
+// SetCookies 接收外部传入的 cookies 并写入本地，用于完成登录。
+// cookiesJSON 为浏览器 cookie 的 JSON 数组（与本服务导出的 cookie 文件格式一致）。
+func (s *XiaohongshuService) SetCookies(ctx context.Context, cookiesJSON []byte) error {
+	var cks []*proto.NetworkCookie
+	if err := json.Unmarshal(cookiesJSON, &cks); err != nil {
+		return fmt.Errorf("cookies 格式错误，应为浏览器 cookie 的 JSON 数组: %w", err)
+	}
+	if len(cks) == 0 {
+		return fmt.Errorf("cookies 不能为空")
 	}
 
-	loginAction := xiaohongshu.NewLogin(page)
-
-	img, loggedIn, err := loginAction.FetchQrcodeImage(ctx)
-	if err != nil || loggedIn {
-		defer deferFunc()
-	}
+	// 重新序列化后写入，保证存储格式与加载路径一致
+	data, err := json.Marshal(cks)
 	if err != nil {
-		return nil, err
+		return err
 	}
 
-	timeout := 4 * time.Minute
-
-	if !loggedIn {
-		go func() {
-			ctxTimeout, cancel := context.WithTimeout(context.Background(), timeout)
-			defer cancel()
-			defer deferFunc()
-
-			if loginAction.WaitForLogin(ctxTimeout) {
-				if er := saveCookies(page); er != nil {
-					logrus.Errorf("failed to save cookies: %v", er)
-				}
-			}
-		}()
-	}
-
-	return &LoginQrcodeResponse{
-		Timeout: func() string {
-			if loggedIn {
-				return "0s"
-			}
-			return timeout.String()
-		}(),
-		Img:        img,
-		IsLoggedIn: loggedIn,
-	}, nil
+	cookieLoader := cookies.NewLoadCookie(cookies.GetCookiesFilePath())
+	return cookieLoader.SaveCookies(data)
 }
 
 // PublishContent 发布内容

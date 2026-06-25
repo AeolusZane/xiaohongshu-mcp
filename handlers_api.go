@@ -51,17 +51,26 @@ func (s *AppServer) checkLoginStatusHandler(c *gin.Context) {
 	respondSuccess(c, status, "检查登录状态成功")
 }
 
-// getLoginQrcodeHandler 处理 [GET /api/login/qrcode] 请求。
-// 用于生成并返回登录二维码（Base64 图片 + 超时时间），供前端展示给用户扫码登录。
-func (s *AppServer) getLoginQrcodeHandler(c *gin.Context) {
-	result, err := s.xiaohongshuService.GetLoginQrcode(c.Request.Context())
-	if err != nil {
-		respondError(c, http.StatusInternalServerError, "STATUS_CHECK_FAILED",
-			"获取登录二维码失败", err.Error())
+// setCookiesHandler 接收外部传入的 cookies 并写入本地，完成登录。
+// 真实小红书扫码登录可能需要验证码等交互，故改由外部注入 cookie 完成登录。
+func (s *AppServer) setCookiesHandler(c *gin.Context) {
+	var req SetCookiesRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		respondError(c, http.StatusBadRequest, "INVALID_REQUEST",
+			"请求参数错误", err.Error())
 		return
 	}
 
-	respondSuccess(c, result, "获取登录二维码成功")
+	if err := s.xiaohongshuService.SetCookies(c.Request.Context(), req.Cookies); err != nil {
+		respondError(c, http.StatusBadRequest, "SET_COOKIES_FAILED",
+			"设置 cookies 失败", err.Error())
+		return
+	}
+
+	respondSuccess(c, map[string]any{
+		"cookie_path": cookies.GetCookiesFilePath(),
+		"message":     "Cookies 已写入，可调用 /api/v1/login/status 验证登录状态。",
+	}, "设置 cookies 成功")
 }
 
 // deleteCookiesHandler 删除 cookies，重置登录状态

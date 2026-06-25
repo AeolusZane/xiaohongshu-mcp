@@ -169,23 +169,7 @@ func registerTools(server *mcp.Server, appServer *AppServer) {
 		}),
 	)
 
-	// 工具 2: 获取登录二维码
-	mcp.AddTool(server,
-		&mcp.Tool{
-			Name:        "get_login_qrcode",
-			Description: "获取登录二维码（返回 Base64 图片和超时时间）",
-			Annotations: &mcp.ToolAnnotations{
-				Title:        "Get Login QR Code",
-				ReadOnlyHint: true,
-			},
-		},
-		withPanicRecovery("get_login_qrcode", func(ctx context.Context, req *mcp.CallToolRequest, _ any) (*mcp.CallToolResult, any, error) {
-			result := appServer.handleGetLoginQrcode(ctx)
-			return convertToMCPResult(result), nil, nil
-		}),
-	)
-
-	// 工具 3: 删除 cookies（登录重置）
+	// 工具 2: 删除 cookies（登录重置）
 	mcp.AddTool(server,
 		&mcp.Tool{
 			Name:        "delete_cookies",
@@ -443,7 +427,7 @@ func registerTools(server *mcp.Server, appServer *AppServer) {
 		}),
 	)
 
-	logrus.Infof("Registered %d MCP tools", 13)
+	logrus.Infof("Registered %d MCP tools", 12)
 }
 
 // convertToMCPResult 将自定义的 MCPToolResult 转换为官方 SDK 的格式
