@@ -172,7 +172,10 @@ Content-Type: application/json
     "http://example.com/image2.jpg"
   ],
   "tags": ["标签1", "标签2"],
-  "visibility": "公开可见"
+  "schedule_at": "",
+  "is_original": false,
+  "visibility": "公开可见",
+  "products": ["商品关键词"]
 }
 ```
 
@@ -181,7 +184,10 @@ Content-Type: application/json
 - `content` (string, required): 笔记内容
 - `images` (array, required): 图片URL数组，至少包含一张图片
 - `tags` (array, optional): 标签数组
+- `schedule_at` (string, optional): 定时发布时间，ISO8601 格式，为空则立即发布
+- `is_original` (boolean, optional): 是否声明原创
 - `visibility` (string, optional): 可见范围，支持: `公开可见`(默认)、`仅自己可见`、`仅互关好友可见`。不填则默认公开可见
+- `products` (array, optional): 商品关键词列表，用于绑定带货商品
 
 **响应**
 ```json
@@ -215,7 +221,9 @@ Content-Type: application/json
   "content": "视频内容描述",
   "video": "/Users/username/Videos/video.mp4",
   "tags": ["标签1", "标签2"],
-  "visibility": "公开可见"
+  "schedule_at": "",
+  "visibility": "公开可见",
+  "products": ["商品关键词"]
 }
 ```
 
@@ -224,7 +232,9 @@ Content-Type: application/json
 - `content` (string, required): 视频内容描述
 - `video` (string, required): 本地视频文件绝对路径
 - `tags` (array, optional): 标签数组
+- `schedule_at` (string, optional): 定时发布时间，ISO8601 格式，为空则立即发布
 - `visibility` (string, optional): 可见范围，支持: `公开可见`(默认)、`仅自己可见`、`仅互关好友可见`。不填则默认公开可见
+- `products` (array, optional): 商品关键词列表，用于绑定带货商品
 
 **响应**
 ```json
@@ -838,5 +848,27 @@ Content-Type: application/json
 - **MCP 端点**: `/mcp` 和 `/mcp/*path`
 - **协议类型**: 支持 JSON 响应格式的 Streamable HTTP
 - **用途**: 可以通过MCP客户端调用相同的功能
+
+### MCP 工具列表（共 13 个）
+
+相较 HTTP API，MCP 额外提供 **点赞**、**收藏** 两个工具。
+
+| # | 工具名 | 说明 | 类型 |
+|---|--------|------|------|
+| 1 | `check_login_status` | 检查登录状态 | 只读 |
+| 2 | `get_login_qrcode` | 获取登录二维码 | 只读 |
+| 3 | `delete_cookies` | 删除 cookies，重置登录 | 破坏性 |
+| 4 | `publish_content` | 发布图文内容 | 破坏性 |
+| 5 | `list_feeds` | 获取首页 Feeds 列表 | 只读 |
+| 6 | `search_feeds` | 搜索内容（需登录） | 只读 |
+| 7 | `get_feed_detail` | 获取笔记详情（含评论） | 只读 |
+| 8 | `user_profile` | 获取指定用户主页 | 只读 |
+| 9 | `post_comment_to_feed` | 发表评论 | 破坏性 |
+| 10 | `reply_comment_in_feed` | 回复指定评论 | 破坏性 |
+| 11 | `publish_with_video` | 发布视频（仅本地文件） | 破坏性 |
+| 12 | `like_feed` | 点赞 / 取消点赞（参数 `unlike`） | 破坏性 |
+| 13 | `favorite_feed` | 收藏 / 取消收藏（参数 `unfavorite`） | 破坏性 |
+
+> 注：`like_feed` 和 `favorite_feed` 仅在 MCP 工具中提供，HTTP REST API 暂未暴露这两个接口。
 
 更多MCP协议相关信息请参考 [Model Context Protocol 官方文档](https://modelcontextprotocol.io/)。
