@@ -27,7 +27,7 @@ services:
       - ./acc1/data:/app/data
       - ./acc1/images:/app/images
     environment:
-      - ROD_BROWSER_BIN=/usr/bin/google-chrome
+      # ARM 镜像不装 Google Chrome，由 go-rod 自动下载 Chromium，故不设 ROD_BROWSER_BIN
       - COOKIES_PATH=/app/data/cookies.json
     ports:
       - "18060:18060"   # 宿主机 18060 -> 账号1
@@ -47,7 +47,7 @@ services:
       - ./acc2/data:/app/data
       - ./acc2/images:/app/images
     environment:
-      - ROD_BROWSER_BIN=/usr/bin/google-chrome
+      # ARM 镜像不装 Google Chrome，由 go-rod 自动下载 Chromium，故不设 ROD_BROWSER_BIN
       - COOKIES_PATH=/app/data/cookies.json
     ports:
       - "18061:18060"   # 宿主机 18061 -> 账号2

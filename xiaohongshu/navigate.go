@@ -32,9 +32,7 @@ func (n *NavigateAction) ToProfilePage(ctx context.Context) error {
 		return err
 	}
 
-	page.MustWaitStable()
-
-	// Find and click the "我" channel link in sidebar
+	// 等待侧边栏"我"按钮出现并点击（不用 MustWaitStable，explore 页面有长连接永不 stable）
 	profileLink := page.MustElement(`div.main-container li.user.side-bar-component a.link-wrapper span.channel`)
 	profileLink.MustClick()
 

@@ -107,16 +107,40 @@ func makeUserProfileURL(userID, xsecToken string) string {
 func (u *UserProfileAction) GetMyProfileViaSidebar(ctx context.Context) (*UserProfileResponse, error) {
 	page := u.page.Context(ctx)
 
-	// 创建导航动作
-	navigate := NewNavigate(page)
+	// 打开首页，从 __INITIAL_STATE__ 中找到当前用户信息，直接跳转用户主页 URL。
+	// 完全绕开侧边栏 Click（元素渲染慢/不稳定）。
+	page.MustNavigate("https://www.xiaohongshu.com").MustWaitLoad()
 
-	// 通过侧边栏导航到个人主页
-	if err := navigate.ToProfilePage(ctx); err != nil {
-		return nil, fmt.Errorf("failed to navigate to profile page via sidebar: %w", err)
+	// 枚举 __INITIAL_STATE__.user 下的所有 key，找到 userId
+	userData := page.MustEval(`() => {
+		const s = window.__INITIAL_STATE__;
+		if (!s || !s.user) return '';
+		// 递归搜索 userId
+		function findUserId(obj, depth) {
+			if (!obj || typeof obj !== 'object' || depth > 10) return null;
+			if (obj.userId && typeof obj.userId === 'string' && obj.userId.length > 5) return obj.userId;
+			for (const k of Object.keys(obj)) {
+				const r = findUserId(obj[k], depth + 1);
+				if (r) return r;
+			}
+			return null;
+		}
+		const uid = findUserId(s.user, 0);
+		const keys = Object.keys(s.user);
+		return JSON.stringify({userId: uid || '', keys: keys});
+	}`).String()
+
+	var parsed struct {
+		UserID string   `json:"userId"`
+		Keys   []string `json:"keys"`
+	}
+	if err := json.Unmarshal([]byte(userData), &parsed); err != nil || parsed.UserID == "" {
+		return nil, fmt.Errorf("无法获取当前用户 ID（__INITIAL_STATE__.user keys: %v），请确认已登录", parsed.Keys)
 	}
 
-	// 等待页面加载完成并获取 __INITIAL_STATE__
-	page.MustWaitStable()
+	// 直接拼用户主页 URL，xsec_token 不是查看自己主页的必须参数
+	profileURL := fmt.Sprintf("https://www.xiaohongshu.com/user/profile/%s", parsed.UserID)
+	page.MustNavigate(profileURL).MustWaitLoad()
 
 	return u.extractUserProfileData(page)
 }

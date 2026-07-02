@@ -31,7 +31,7 @@ services:
       - ./accountA/data:/app/data
       - ./accountA/images:/app/images
     environment:
-      - ROD_BROWSER_BIN=/usr/bin/google-chrome
+      # ARM 镜像不装 Google Chrome，由 go-rod 自动下载 Chromium，故不设 ROD_BROWSER_BIN
       - COOKIES_PATH=/app/data/cookies.json
       - XHS_PROXY=${PROXY_A}
     ports:
@@ -47,7 +47,7 @@ services:
       - ./accountB/data:/app/data
       - ./accountB/images:/app/images
     environment:
-      - ROD_BROWSER_BIN=/usr/bin/google-chrome
+      # ARM 镜像不装 Google Chrome，由 go-rod 自动下载 Chromium，故不设 ROD_BROWSER_BIN
       - COOKIES_PATH=/app/data/cookies.json
       - XHS_PROXY=${PROXY_B}
     ports:
@@ -63,7 +63,7 @@ services:
       - ./accountC/data:/app/data
       - ./accountC/images:/app/images
     environment:
-      - ROD_BROWSER_BIN=/usr/bin/google-chrome
+      # ARM 镜像不装 Google Chrome，由 go-rod 自动下载 Chromium，故不设 ROD_BROWSER_BIN
       - COOKIES_PATH=/app/data/cookies.json
       - XHS_PROXY=${PROXY_C}
     ports:
