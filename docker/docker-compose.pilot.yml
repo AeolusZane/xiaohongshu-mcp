@@ -1,10 +1,10 @@
-# 灰度试跑：先起 2 个账号容器，验证整条链路。
-# 全走家里 IP（不配代理）。跑通后复制 service 块即可扩到 10 个。
+# 5 账号部署配置，所有账号默认直连（不配代理）。
 #
 # 用法：
 #   cd docker
 #   docker compose -f docker-compose.pilot.yml up -d --build   # 首次/改代码后加 --build
-#   # 然后分别给两个账号注入 cookie 完成登录（POST /api/v1/login/cookies）
+#   # 然后在项目根目录执行登录工具，逐个账号完成网页登录和 cookie 注入：
+#   go run ./cmd/inject_cookie -server http://localhost:18060
 #
 # 隔离要点：
 #   1. data 目录每个账号独立（cookie 落这里），千万别共用。
@@ -51,6 +51,63 @@ services:
       - COOKIES_PATH=/app/data/cookies.json
     ports:
       - "18061:18060"   # 宿主机 18061 -> 账号2
+    deploy:
+      resources:
+        limits:
+          memory: 1.5g
+          cpus: "1.0"
+
+  xhs-acc3:
+    image: xhs-mcp:local
+    container_name: xhs-acc3
+    restart: unless-stopped
+    init: true
+    tty: true
+    volumes:
+      - ./acc3/data:/app/data
+      - ./acc3/images:/app/images
+    environment:
+      - COOKIES_PATH=/app/data/cookies.json
+    ports:
+      - "18062:18060"   # 宿主机 18062 -> 账号3
+    deploy:
+      resources:
+        limits:
+          memory: 1.5g
+          cpus: "1.0"
+
+  xhs-acc4:
+    image: xhs-mcp:local
+    container_name: xhs-acc4
+    restart: unless-stopped
+    init: true
+    tty: true
+    volumes:
+      - ./acc4/data:/app/data
+      - ./acc4/images:/app/images
+    environment:
+      - COOKIES_PATH=/app/data/cookies.json
+    ports:
+      - "18063:18060"   # 宿主机 18063 -> 账号4
+    deploy:
+      resources:
+        limits:
+          memory: 1.5g
+          cpus: "1.0"
+
+  xhs-acc5:
+    image: xhs-mcp:local
+    container_name: xhs-acc5
+    restart: unless-stopped
+    init: true
+    tty: true
+    volumes:
+      - ./acc5/data:/app/data
+      - ./acc5/images:/app/images
+    environment:
+      - COOKIES_PATH=/app/data/cookies.json
+    ports:
+      - "18064:18060"   # 宿主机 18064 -> 账号5
     deploy:
       resources:
         limits:

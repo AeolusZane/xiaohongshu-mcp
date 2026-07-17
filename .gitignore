@@ -44,4 +44,4 @@ test_*.sh
 cookies.json
 
 .DS_Store
-inject_cookie
+/inject_cookie

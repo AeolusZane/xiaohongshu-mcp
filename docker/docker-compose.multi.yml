@@ -3,7 +3,7 @@
 # 用法：
 #   1. cp .env.example .env，填好每个账号的代理（PROXY_A/B/C）。
 #   2. docker compose -f docker-compose.multi.yml up -d --build   # 首次/改代码后加 --build
-#   3. 各账号分别调 get_login_qrcode 扫码登录。
+#   3. 在项目根目录执行 cmd/inject_cookie，逐个账号完成网页登录和 cookie 注入。
 # 新增账号：复制 service 块，改名字/端口/data 目录/代理变量即可。
 #
 # 关键隔离点：

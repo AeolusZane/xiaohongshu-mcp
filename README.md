@@ -416,6 +416,34 @@ docker compose logs -f
 docker compose stop
 ```
 
+需要部署 5 个账号时，进入 `docker` 目录并使用 `docker-compose.pilot.yml`。首次启动或代码改动后执行：
+
+```bash
+docker compose -f docker-compose.pilot.yml up -d --build
+```
+
+镜像已经构建完成时，日常启动执行：
+
+```bash
+docker compose -f docker-compose.pilot.yml up -d
+```
+
+5 个账号分别使用宿主机端口 `18060` 至 `18064`，Cookie 和图片目录相互隔离。登录时不再通过 MCP 获取二维码，而是在项目根目录运行网页登录工具。先编译工具：
+
+```bash
+go build -o inject_cookie ./cmd/inject_cookie
+```
+
+再指定账号地址，例如登录账号 2：
+
+```bash
+./inject_cookie -server http://localhost:18061
+```
+
+工具会打开浏览器。完成网页登录后回到终端按 Enter，即可自动把 Cookie 注入对应账号。其余账号依次把端口替换为 `18061`、`18062`、`18063`、`18064`。
+
+Windows x64 使用 `go build -o inject_cookie.exe ./cmd/inject_cookie` 编译，然后执行 `.\inject_cookie.exe -server http://localhost:18061`。详细说明参见 [Docker 部署指南](./docker/README.md)。
+
 **3. 自己构建镜像（可选）**
 
 ```bash
@@ -848,7 +876,6 @@ npx mcporter list xiaohongshu-mcp
 连接成功后，可使用以下 MCP 工具：
 
 - `check_login_status` - 检查小红书登录状态（无参数）
-- `get_login_qrcode` - 获取登录二维码，返回 Base64 图片和超时时间（无参数）
 - `delete_cookies` - 删除 cookies 文件，重置登录状态，删除后需要重新登录（无参数）
 - `publish_content` - 发布图文内容到小红书（必需：title, content, images）
   - `images`: 图片路径列表（至少1张），支持 HTTP 链接或本地绝对路径，推荐使用本地路径
