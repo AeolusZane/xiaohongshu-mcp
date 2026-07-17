@@ -1,0 +1,81 @@
+inject_cookie 使用说明
+========================
+
+一、用途
+
+inject_cookie 会打开一个可见的浏览器窗口。你在网页中登录小红书后，
+回到命令行按 Enter，工具会提取当前登录账号的 Cookie，并注入指定的 MCP 服务。
+
+再次对同一个地址执行工具并登录其他账号，会覆盖该服务原来的登录状态，完成换号。
+
+
+二、Windows x64
+
+前置条件：Windows 电脑可以正常打开 Chrome 或 Chromium 浏览器。
+
+1. 解压 ZIP 文件。
+2. 在解压目录空白处点击地址栏，输入 cmd 后按 Enter。
+3. 登录账号 1：
+
+   inject_cookie-windows-amd64.exe -server http://localhost:18060
+
+4. 登录账号 2：
+
+   inject_cookie-windows-amd64.exe -server http://localhost:18061
+
+如果 Docker 服务不在这台 Windows 电脑上，请把 localhost 替换为 Docker 所在电脑的 IP。
+
+
+三、macOS Apple Silicon
+
+本文件适用于 M1、M2、M3、M4、M5 等 Apple Silicon Mac。
+
+1. 打开“终端”，进入解压后的目录。
+2. 首次使用时添加执行权限：
+
+   chmod +x inject_cookie-darwin-arm64
+
+3. 如果 macOS 拦截程序，移除隔离属性：
+
+   xattr -d com.apple.quarantine inject_cookie-darwin-arm64
+
+4. 登录账号 1：
+
+   ./inject_cookie-darwin-arm64 -server http://localhost:18060
+
+5. 登录账号 2：
+
+   ./inject_cookie-darwin-arm64 -server http://localhost:18061
+
+
+四、网页登录步骤
+
+1. 执行对应账号的命令。
+2. 等待工具自动打开小红书网页。
+3. 在浏览器里完成登录并确认登录的是目标账号。
+4. 回到命令行窗口按 Enter。
+5. 等待出现“cookie 已注入”和“登录验证成功”。
+
+
+五、常见问题
+
+1. 切换账号
+
+   重新执行同一条命令，在新打开的浏览器里登录新账号即可。
+
+2. 连接失败
+
+   先确认 Docker 容器正在运行，并检查对应地址：
+
+   http://localhost:18060/health
+   http://localhost:18061/health
+
+3. Windows 提示无法识别命令
+
+   确认命令行当前目录就是 exe 所在目录，也可以使用：
+
+   .\inject_cookie-windows-amd64.exe -server http://localhost:18061
+
+4. macOS Intel 电脑
+
+   压缩包中的 macOS 文件只支持 Apple Silicon，不支持 Intel Mac。
